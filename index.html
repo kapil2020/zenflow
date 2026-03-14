@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Zenflow – Focus To-Do</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#f8f7ff;--surface:#ffffff;--surface2:#f0effe;--border:#e2e0f5;
+--accent:#6c63ff;--accent2:#ff6584;--accent3:#43d9a2;--accent-soft:rgba(108,99,255,0.12);
+--text:#1a1a2e;--text2:#555577;--text3:#9999bb;
+--shadow:0 4px 24px rgba(108,99,255,0.10);--shadow-lg:0 8px 40px rgba(108,99,255,0.18);
+--radius:16px;--radius-sm:10px;--radius-xs:6px;
+--high:#ff6584;--high-bg:rgba(255,101,132,0.10);
+--med:#ffa94d;--med-bg:rgba(255,169,77,0.10);
+--low:#43d9a2;--low-bg:rgba(67,217,162,0.10);
+--pomo:#ff6584;--transition:0.22s cubic-bezier(.4,0,.2,1);
+}
+[data-theme="dark"]{
+--bg:#0f0f1a;--surface:#1a1a2e;--surface2:#22223a;--border:#2e2e4a;
+--accent:#7c73ff;--accent-soft:rgba(124,115,255,0.15);
+--text:#eeeeff;--text2:#aaaacc;--text3:#555577;
+--shadow:0 4px 24px rgba(0,0,0,0.4);--shadow-lg:0 8px 40px rgba(0,0,0,0.5);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background var(--transition),color var(--transition);overflow-x:hidden}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.app-shell{display:grid;grid-template-columns:260px 1fr;min-height:100vh;max-width:1200px;margin:0 auto}
+@media(max-width:800px){.app-shell{grid-template-columns:1fr}}
+.sidebar{padding:28px 20px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--surface);transition:background var(--transition)}
+@media(max-width:800px){.sidebar{display:none}}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 20px;margin-bottom:8px;border-bottom:1px solid var(--border)}
+.brand-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.brand-name{font-weight:800;font-size:1.1rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.brand-tag{font-size:0.65rem;color:var(--text3);font-weight:500;margin-top:1px}
+.nav-label{font-size:0.7rem;font-weight:700;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;padding:12px 8px 4px}
+.nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);border:none;background:transparent;color:var(--text2);font-size:0.88rem;font-weight:500;cursor:pointer;width:100%;text-align:left;transition:all var(--transition)}
+.nav-btn:hover{background:var(--accent-soft);color:var(--accent)}
+.nav-btn.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-btn .icon{width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.nav-btn .badge{margin-left:auto;background:var(--accent);color:#fff;font-size:0.7rem;font-weight:700;padding:2px 7px;border-radius:20px;min-width:20px;text-align:center}
+.nav-btn .badge.green{background:var(--accent3)}
+.sidebar-footer{margin-top:auto;padding-top:16px;border-top:1px solid var(--border)}
+.theme-row{display:flex;align-items:center;justify-content:space-between;padding:8px 8px}
+.theme-row span{font-size:0.82rem;color:var(--text2);font-weight:500}
+.toggle-wrap{position:relative;width:40px;height:22px}
+.toggle-wrap input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:11px;cursor:pointer;transition:background var(--transition)}
+.toggle-slider::before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform var(--transition)}
+.toggle-wrap input:checked+.toggle-slider{background:var(--accent)}
+.toggle-wrap input:checked+.toggle-slider::before{transform:translateX(18px)}
+.main{display:flex;flex-direction:column;padding:32px 36px;gap:24px;min-height:100vh}
+@media(max-width:800px){.main{padding:20px 16px}}
+.topbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.topbar-left{flex:1;min-width:0}
+.page-title{font-size:1.6rem;font-weight:800;color:var(--text)}
+.page-sub{font-size:0.85rem;color:var(--text3);margin-top:2px}
+.topbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:var(--radius-sm);border:none;font-size:0.85rem;font-weight:600;cursor:pointer;transition:all var(--transition);white-space:nowrap;font-family:inherit}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 2px 12px rgba(108,99,255,0.3)}
+.btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 4px 20px rgba(108,99,255,0.4)}
+.btn-ghost{background:var(--surface);color:var(--text2);border:1.5px solid var(--border)}
+.btn-ghost:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.btn-danger{background:rgba(255,101,132,0.1);color:var(--high);border:1.5px solid rgba(255,101,132,0.2)}
+.btn-danger:hover{background:var(--high);color:#fff}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:600px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:var(--surface);border-radius:var(--radius);padding:18px 20px;border:1.5px solid var(--border);box-shadow:var(--shadow);position:relative;overflow:hidden;transition:border-color var(--transition),box-shadow var(--transition)}
+.stat-card:hover{border-color:var(--accent);box-shadow:var(--shadow-lg)}
+.stat-card::after{content:'';position:absolute;top:-20px;right:-20px;width:70px;height:70px;border-radius:50%;opacity:0.07}
+.stat-card:nth-child(1)::after{background:var(--accent)}
+.stat-card:nth-child(2)::after{background:var(--accent3)}
+.stat-card:nth-child(3)::after{background:var(--accent2)}
+.stat-card:nth-child(4)::after{background:var(--med)}
+.stat-icon{font-size:1.3rem;margin-bottom:8px}
+.stat-num{font-size:1.9rem;font-weight:800;color:var(--text);line-height:1}
+.stat-label{font-size:0.75rem;color:var(--text3);font-weight:500;margin-top:4px}
+.stat-bar{height:3px;background:var(--border);border-radius:2px;margin-top:10px;overflow:hidden}
+.stat-bar-fill{height:100%;border-radius:2px;transition:width 0.6s cubic-bezier(.4,0,.2,1)}
+.ring-wrap{display:flex;align-items:center;gap:14px;background:var(--surface);border-radius:var(--radius);padding:16px 20px;border:1.5px solid var(--border)}
+.ring-svg{flex-shrink:0}
+.ring-bg{fill:none;stroke:var(--border);stroke-width:5}
+.ring-fg{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-dasharray:157;stroke-dashoffset:157;transition:stroke-dashoffset 0.8s cubic-bezier(.4,0,.2,1);transform-origin:center;transform:rotate(-90deg)}
+.ring-text{font-size:0.75rem;fill:var(--text);font-weight:700;font-family:'Inter',sans-serif}
+.ring-info .ring-title{font-size:0.95rem;font-weight:700;color:var(--text)}
+.ring-info .ring-sub{font-size:0.78rem;color:var(--text3);margin-top:3px}
+.pomo-card{background:linear-gradient(135deg,#1a1a2e,#2d1b4e);border-radius:var(--radius);padding:20px 24px;color:#fff;position:relative;overflow:hidden}
+.pomo-card::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,101,132,0.15)}
+.pomo-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.pomo-title{font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.7}
+.pomo-mode{display:flex;gap:6px}
+.pomo-mode-btn{padding:4px 10px;border-radius:20px;border:1.5px solid rgba(255,255,255,0.2);background:transparent;color:rgba(255,255,255,0.6);font-size:0.72rem;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:inherit}
+.pomo-mode-btn.active{background:var(--pomo);border-color:var(--pomo);color:#fff}
+.pomo-time{font-size:2.8rem;font-weight:800;letter-spacing:-2px;text-align:center;margin:8px 0}
+.pomo-task{font-size:0.8rem;opacity:0.6;text-align:center;margin-bottom:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pomo-controls{display:flex;align-items:center;justify-content:center;gap:10px}
+.pomo-btn{width:38px;height:38px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;transition:all 0.2s}
+.pomo-btn.primary{background:var(--pomo);color:#fff;width:48px;height:48px;font-size:1.2rem;box-shadow:0 4px 16px rgba(255,101,132,0.4)}
+.pomo-btn.primary:hover{transform:scale(1.08)}
+.pomo-btn.secondary{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.7)}
+.pomo-btn.secondary:hover{background:rgba(255,255,255,0.2)}
+.pomo-dots{display:flex;gap:5px;justify-content:center;margin-top:12px}
+.pomo-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.2);transition:background 0.2s}
+.pomo-dot.done{background:var(--pomo)}
+.add-panel{background:var(--surface);border-radius:var(--radius);padding:20px;border:1.5px solid var(--border);box-shadow:var(--shadow)}
+.add-row{display:flex;gap:10px;margin-bottom:14px}
+.task-input{flex:1;padding:13px 18px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:0.95rem;font-family:inherit;outline:none;transition:all var(--transition)}
+.task-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);background:var(--surface)}
+.task-input::placeholder{color:var(--text3)}
+.add-options{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.option-group{display:flex;align-items:center;gap:6px}
+.option-label{font-size:0.75rem;font-weight:600;color:var(--text3)}
+.chip-group{display:flex;gap:5px}
+.chip{padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);background:transparent;color:var(--text2);font-size:0.75rem;font-weight:600;cursor:pointer;transition:all 0.15s;font-family:inherit}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.sel-high{background:var(--high-bg);border-color:var(--high);color:var(--high)}
+.chip.sel-med{background:var(--med-bg);border-color:var(--med);color:var(--med)}
+.chip.sel-low{background:var(--low-bg);border-color:var(--low);color:var(--low)}
+.cat-input{padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);background:transparent;color:var(--text);font-size:0.75rem;font-weight:500;width:120px;outline:none;font-family:inherit;transition:border-color 0.2s}
+.cat-input:focus{border-color:var(--accent)}
+.cat-input::placeholder{color:var(--text3)}
+.due-input{padding:5px 10px;border-radius:var(--radius-xs);border:1.5px solid var(--border);background:transparent;color:var(--text);font-size:0.75rem;font-family:inherit;outline:none;transition:border-color 0.2s;cursor:pointer}
+.due-input:focus{border-color:var(--accent)}
+.filters-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.filter-tabs{display:flex;gap:4px;background:var(--surface);border-radius:var(--radius-sm);padding:4px;border:1.5px solid var(--border)}
+.filter-tab{padding:6px 14px;border-radius:7px;border:none;background:transparent;color:var(--text2);font-size:0.8rem;font-weight:600;cursor:pointer;transition:all var(--transition);font-family:inherit}
+.filter-tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(108,99,255,0.3)}
+.search-wrap{flex:1;min-width:160px;position:relative}
+.search-wrap input{width:100%;padding:8px 14px 8px 36px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-size:0.82rem;font-family:inherit;outline:none;transition:all var(--transition)}
+.search-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.search-wrap input::placeholder{color:var(--text3)}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:0.9rem;pointer-events:none}
+.sort-select{padding:8px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface);color:var(--text2);font-size:0.8rem;font-weight:500;cursor:pointer;font-family:inherit;outline:none;transition:border-color 0.2s}
+.sort-select:focus{border-color:var(--accent)}
+.section-header{display:flex;align-items:center;justify-content:space-between}
+.section-title{font-size:0.78rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;display:flex;align-items:center;gap:6px}
+.section-title .count{background:var(--accent-soft);color:var(--accent);padding:2px 7px;border-radius:10px;font-size:0.7rem}
+.tasks-wrap{display:flex;flex-direction:column;gap:8px}
+.task-item{background:var(--surface);border-radius:var(--radius);padding:16px 18px;border:1.5px solid var(--border);display:flex;align-items:flex-start;gap:14px;cursor:pointer;transition:all var(--transition);position:relative;overflow:hidden;animation:fadeSlide 0.25s ease}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+.task-item:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.task-item.is-focused{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px var(--accent-soft),var(--shadow)}
+.task-item.is-done{opacity:0.55}
+.task-item.is-done .task-name{text-decoration:line-through;color:var(--text3)}
+.task-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:0 2px 2px 0}
+.task-item.p-high::before{background:var(--high)}
+.task-item.p-med::before{background:var(--med)}
+.task-item.p-low::before{background:var(--low)}
+.task-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);background:transparent;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:0.75rem;color:transparent;margin-top:1px;transition:all 0.18s}
+.task-item:hover .task-check{border-color:var(--accent)}
+.task-item.is-done .task-check{background:var(--accent3);border-color:var(--accent3);color:#fff}
+.task-body{flex:1;min-width:0}
+.task-name{font-size:0.93rem;font-weight:500;color:var(--text);line-height:1.45;word-break:break-word}
+.task-meta-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.tag{padding:2px 8px;border-radius:20px;font-size:0.68rem;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+.tag.p-high{background:var(--high-bg);color:var(--high)}
+.tag.p-med{background:var(--med-bg);color:var(--med)}
+.tag.p-low{background:var(--low-bg);color:var(--low)}
+.tag.cat{background:var(--surface2);color:var(--text2)}
+.due-tag{font-size:0.68rem;font-weight:600;color:var(--text3);display:flex;align-items:center;gap:3px}
+.due-tag.overdue{color:var(--high)}
+.task-created{font-size:0.65rem;color:var(--text3);margin-left:auto}
+.task-actions{display:flex;gap:4px;align-items:center;opacity:0;transition:opacity 0.18s;flex-shrink:0}
+.task-item:hover .task-actions{opacity:1}
+.act-btn{width:28px;height:28px;border-radius:var(--radius-xs);border:none;background:transparent;color:var(--text3);font-size:0.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s}
+.act-btn:hover{background:var(--accent-soft);color:var(--accent)}
+.act-btn.del:hover{background:rgba(255,101,132,0.12);color:var(--high)}
+.empty{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-emoji{font-size:3rem;display:block;margin-bottom:12px}
+.empty-title{font-size:1rem;font-weight:600;color:var(--text2);margin-bottom:6px}
+.focus-overlay{position:fixed;inset:0;background:rgba(10,10,20,0.92);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;opacity:0;pointer-events:none;transition:opacity 0.3s}
+.focus-overlay.show{opacity:1;pointer-events:all}
+.focus-badge{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.15em;color:rgba(255,255,255,0.4);margin-bottom:4px}
+.focus-task-card{background:#1a1a2e;border:2px solid var(--accent);border-radius:24px;padding:40px 48px;max-width:520px;width:90%;text-align:center;box-shadow:0 0 60px rgba(108,99,255,0.3)}
+.focus-task-name{font-size:1.5rem;font-weight:700;color:#fff;line-height:1.4;margin-bottom:12px}
+.focus-task-tags{display:flex;gap:8px;justify-content:center;margin-bottom:20px;flex-wrap:wrap}
+.focus-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.focus-pomo{background:#1a1a2e;border:1.5px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px 36px;text-align:center;color:#fff}
+.focus-pomo-time{font-size:3.5rem;font-weight:800;letter-spacing:-3px;color:#fff}
+.focus-pomo-label{font-size:0.78rem;opacity:0.5;margin-top:4px}
+.focus-controls{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.focus-nav{display:flex;gap:10px}
+.close-focus{position:fixed;top:20px;right:24px;background:rgba(255,255,255,0.1);border:none;color:#fff;width:40px;height:40px;border-radius:50%;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.2s;font-family:inherit}
+.close-focus:hover{background:rgba(255,255,255,0.2)}
+.shortcuts-overlay{position:fixed;inset:0;background:rgba(10,10,20,0.7);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s}
+.shortcuts-overlay.show{opacity:1;pointer-events:all}
+.shortcuts-card{background:var(--surface);border-radius:var(--radius);padding:28px 32px;max-width:420px;width:90%;box-shadow:var(--shadow-lg);border:1.5px solid var(--border)}
+.shortcuts-title{font-size:1.1rem;font-weight:700;margin-bottom:16px;color:var(--text)}
+.shortcut-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.85rem;color:var(--text2)}
+.shortcut-row:last-child{border-bottom:none}
+.shortcut-key{display:flex;gap:4px}
+.sk{display:inline-block;padding:3px 8px;border-radius:5px;background:var(--surface2);border:1.5px solid var(--border);font-size:0.72rem;font-family:monospace;font-weight:700;color:var(--text)}
+.toast-wrap{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:300}
+.toast{padding:12px 18px;border-radius:var(--radius-sm);background:var(--accent);color:#fff;font-size:0.85rem;font-weight:500;box-shadow:var(--shadow-lg);animation:toastIn 0.25s ease;display:flex;align-items:center;gap:8px}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.toast.success{background:#43d9a2}
+.toast.warning{background:#ffa94d}
+.toast.error{background:var(--high)}
+.mobile-bar{display:none;align-items:center;justify-content:space-between;padding:16px 16px 0;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+@media(max-width:800px){.mobile-bar{display:flex}}
+.mobile-brand{font-weight:800;font-size:1rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.mobile-actions{display:flex;gap:8px}
+.task-item.dragging{opacity:0.4;border-style:dashed}
+.task-item.drag-over{border-color:var(--accent);transform:scale(1.01)}
+.main-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:20px;padding-bottom:40px}
+@media(max-width:800px){.pomo-grid{grid-template-columns:1fr!important}}
+</style>
+</head>
+<body>
+<div class="mobile-bar">
+  <span class="mobile-brand">🎯 Zenflow</span>
+  <div class="mobile-actions">
+    <button class="btn btn-ghost" id="mThemeBtn" style="padding:7px 10px">🌙</button>
+    <button class="btn btn-ghost" id="mFocusBtn" style="padding:7px 10px">⚡</button>
+  </div>
+</div>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">🎯</div>
+      <div><div class="brand-name">Zenflow</div><div class="brand-tag">Focus · Flow · Finish</div></div>
+    </div>
+    <span class="nav-label">Views</span>
+    <button class="nav-btn active" data-filter="all"><span class="icon">📋</span>All Tasks<span class="badge" id="nb-all">0</span></button>
+    <button class="nav-btn" data-filter="active"><span class="icon">⚡</span>Active<span class="badge" id="nb-active">0</span></button>
+    <button class="nav-btn" data-filter="done"><span class="icon">✅</span>Completed<span class="badge green" id="nb-done">0</span></button>
+    <button class="nav-btn" data-filter="today"><span class="icon">📅</span>Due Today<span class="badge" id="nb-today">0</span></button>
+    <span class="nav-label">Priority</span>
+    <button class="nav-btn" data-filter="high"><span class="icon">🔴</span>High Priority<span class="badge" id="nb-high">0</span></button>
+    <button class="nav-btn" data-filter="med"><span class="icon">🟡</span>Medium<span class="badge" id="nb-med">0</span></button>
+    <button class="nav-btn" data-filter="low"><span class="icon">🟢</span>Low Priority<span class="badge" id="nb-low">0</span></button>
+    <div class="sidebar-footer">
+      <div class="theme-row"><span>Dark Mode</span><label class="toggle-wrap"><input type="checkbox" id="themeToggle"/><span class="toggle-slider"></span></label></div>
+      <button class="nav-btn" id="shortcutsBtn"><span class="icon">⌨️</span>Keyboard Shortcuts</button>
+      <button class="nav-btn" id="exportBtn"><span class="icon">💾</span>Export Tasks</button>
+      <button class="nav-btn" id="importWrap"><span class="icon">📂</span>Import Tasks</button>
+      <input type="file" id="importFile" accept=".json" style="display:none"/>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="page-title" id="pageTitle">All Tasks</div>
+        <div class="page-sub">Stay focused, one task at a time.</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="shortcutsBtnTop">⌨️ Shortcuts</button>
+        <button class="btn btn-ghost" id="focusModeBtn">⚡ Focus Mode</button>
+        <button class="btn btn-primary" id="openAddBtn">＋ Add Task</button>
+      </div>
+    </div>
+    <div class="main-scroll">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-num" id="st-total">0</div><div class="stat-label">Total Tasks</div><div class="stat-bar"><div class="stat-bar-fill" id="sf-total" style="width:100%;background:var(--accent)"></div></div></div>
+        <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-num" id="st-done">0</div><div class="stat-label">Completed</div><div class="stat-bar"><div class="stat-bar-fill" id="sf-done" style="width:0%;background:var(--accent3)"></div></div></div>
+        <div class="stat-card"><div class="stat-icon">⚡</div><div class="stat-num" id="st-active">0</div><div class="stat-label">Remaining</div><div class="stat-bar"><div class="stat-bar-fill" id="sf-active" style="width:0%;background:var(--accent2)"></div></div></div>
+        <div class="stat-card" style="display:flex;flex-direction:column;justify-content:center">
+          <div style="display:flex;align-items:center;gap:12px">
+            <svg width="54" height="54" viewBox="0 0 54 54"><circle class="ring-bg" cx="27" cy="27" r="25"/><circle class="ring-fg" id="ringFg" cx="27" cy="27" r="25"/><text x="27" y="31" text-anchor="middle" class="ring-text" id="ringPct">0%</text></svg>
+            <div><div class="ring-title" style="font-size:0.95rem;font-weight:700;color:var(--text)">Progress</div><div class="ring-sub" style="font-size:0.78rem;color:var(--text3);margin-top:3px" id="ringSubText">No tasks yet</div></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:260px 1fr;gap:14px;align-items:start" class="pomo-grid">
+        <div class="pomo-card">
+          <div class="pomo-header"><span class="pomo-title">Pomodoro Timer</span><div class="pomo-mode"><button class="pomo-mode-btn active" data-pm="focus">Focus</button><button class="pomo-mode-btn" data-pm="short">Short</button><button class="pomo-mode-btn" data-pm="long">Long</button></div></div>
+          <div class="pomo-time" id="pomoTime">25:00</div>
+          <div class="pomo-task" id="pomoTaskLabel">No task selected</div>
+          <div class="pomo-controls"><button class="pomo-btn secondary" id="pomoReset">↺</button><button class="pomo-btn primary" id="pomoToggle">▶</button><button class="pomo-btn secondary" id="pomoSkip">⏭</button></div>
+          <div class="pomo-dots" id="pomoDots"><div class="pomo-dot"></div><div class="pomo-dot"></div><div class="pomo-dot"></div><div class="pomo-dot"></div></div>
+        </div>
+        <div class="add-panel">
+          <div class="add-row"><input class="task-input" id="taskInput" placeholder="What needs to be done? (Enter to add)" autocomplete="off"/><button class="btn btn-primary" id="addBtn">Add</button></div>
+          <div class="add-options">
+            <div class="option-group"><span class="option-label">Priority</span><div class="chip-group" id="priorityChips"><button class="chip sel-high" data-p="high">🔴 High</button><button class="chip" data-p="med">🟡 Med</button><button class="chip" data-p="low">🟢 Low</button></div></div>
+            <div class="option-group"><span class="option-label">Category</span><input class="cat-input" id="catInput" placeholder="e.g. Work" list="catList"/><datalist id="catList"></datalist></div>
+            <div class="option-group"><span class="option-label">Due</span><input type="date" class="due-input" id="dueInput"/></div>
+          </div>
+        </div>
+      </div>
+      <div class="filters-bar">
+        <div class="filter-tabs"><button class="filter-tab active" data-f="all">All</button><button class="filter-tab" data-f="active">Active</button><button class="filter-tab" data-f="done">Done</button></div>
+        <div class="search-wrap"><span class="search-icon">🔍</span><input id="searchInput" placeholder="Search tasks…"/></div>
+        <select class="sort-select" id="sortSelect"><option value="created">Sort: Newest</option><option value="priority">Sort: Priority</option><option value="due">Sort: Due Date</option><option value="alpha">Sort: A–Z</option></select>
+        <button class="btn btn-danger" id="clearDoneBtn" style="font-size:0.78rem;padding:7px 14px">🗑 Clear Done</button>
+      </div>
+      <div>
+        <div class="section-header" style="margin-bottom:10px"><span class="section-title">Tasks <span class="count" id="taskCount">0</span></span></div>
+        <div class="tasks-wrap" id="tasksList"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="focus-overlay" id="focusOverlay">
+  <button class="close-focus" id="closeFocus">✕</button>
+  <div class="focus-badge">⚡ Focus Mode</div>
+  <div class="focus-task-card"><div class="focus-task-name" id="focusTaskName">—</div><div class="focus-task-tags" id="focusTaskTags"></div><div class="focus-actions"><button class="btn btn-primary" id="focusDoneBtn">✓ Mark Done</button><button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.2)" id="focusSkipBtn">→ Skip</button></div></div>
+  <div class="focus-pomo"><div class="focus-pomo-time" id="focusPomoTime">25:00</div><div class="focus-pomo-label" id="focusPomoLabel">FOCUS SESSION</div><div class="focus-controls"><button class="pomo-btn secondary" id="fPomoReset">↺</button><button class="pomo-btn primary" id="fPomoToggle">▶</button></div></div>
+  <div class="focus-nav"><button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.2)" id="focusPrevBtn">← Prev</button><button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,0.2)" id="focusNextBtn">Next →</button></div>
+</div>
+<div class="shortcuts-overlay" id="shortcutsOverlay">
+  <div class="shortcuts-card">
+    <div class="shortcuts-title">⌨️ Keyboard Shortcuts</div>
+    <div class="shortcut-row"><span>Add new task</span><div class="shortcut-key"><span class="sk">N</span></div></div>
+    <div class="shortcut-row"><span>Open Focus Mode</span><div class="shortcut-key"><span class="sk">F</span></div></div>
+    <div class="shortcut-row"><span>Search tasks</span><div class="shortcut-key"><span class="sk">Ctrl</span><span class="sk">K</span></div></div>
+    <div class="shortcut-row"><span>Toggle dark mode</span><div class="shortcut-key"><span class="sk">D</span></div></div>
+    <div class="shortcut-row"><span>Close overlay</span><div class="shortcut-key"><span class="sk">Esc</span></div></div>
+    <div class="shortcut-row"><span>Start/pause timer</span><div class="shortcut-key"><span class="sk">Space</span></div></div>
+    <button class="btn btn-ghost" style="width:100%;margin-top:16px;justify-content:center" id="closeShortcuts">Close</button>
+  </div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div><script>
+(function(){
+var tasks=JSON.parse(localStorage.getItem('zf_tasks')||'[]');
+var selP='high',filter='all',filterTab='all',searchQ='',sortBy='created';
+var focusIdx=0,pomoCycle=0,pomoRun=false,pomoSec=25*60,pomoCur='focus',pomoInt=null,dragSrc=null;
+var PTIMES={focus:25*60,short:5*60,long:15*60};
+var PLABELS={focus:'FOCUS SESSION',short:'SHORT BREAK',long:'LONG BREAK'};
+var $=function(id){return document.getElementById(id);};
+var $$=function(sel){return document.querySelectorAll(sel);};
+
+function save(){localStorage.setItem('zf_tasks',JSON.stringify(tasks));}
+
+function toast(msg,type){
+  var tw=$('toastWrap'),t=document.createElement('div');
+  t.className='toast'+(type?' '+type:'');t.textContent=msg;tw.appendChild(t);
+  setTimeout(function(){t.style.cssText='opacity:0;transform:translateX(20px);transition:all 0.3s';setTimeout(function(){t.remove();},300);},2500);
+}
+
+function applyTheme(dark){
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  $('themeToggle').checked=dark;localStorage.setItem('zf_dark',dark?'1':'0');
+  if($('mThemeBtn'))$('mThemeBtn').textContent=dark?'☀️':'🌙';
+}
+applyTheme(localStorage.getItem('zf_dark')==='1');
+$('themeToggle').addEventListener('change',function(e){applyTheme(e.target.checked);});
+if($('mThemeBtn'))$('mThemeBtn').addEventListener('click',function(){applyTheme(document.documentElement.getAttribute('data-theme')!=='dark');});
+
+$$('.nav-btn[data-filter]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    filter=btn.dataset.filter;
+    $$('.nav-btn[data-filter]').forEach(function(b){b.classList.remove('active');});
+    btn.classList.add('active');
+    var titles={all:'All Tasks',active:'Active Tasks',done:'Completed',today:'Due Today',high:'High Priority',med:'Medium Priority',low:'Low Priority'};
+    $('pageTitle').textContent=titles[filter]||'All Tasks';
+    render();
+  });
+});
+
+$$('.filter-tab').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    filterTab=btn.dataset.f;
+    $$('.filter-tab').forEach(function(b){b.classList.remove('active');});
+    btn.classList.add('active');render();
+  });
+});
+
+$('searchInput').addEventListener('input',function(e){searchQ=e.target.value.toLowerCase();render();});
+$('sortSelect').addEventListener('change',function(e){sortBy=e.target.value;render();});
+
+$$('#priorityChips .chip').forEach(function(c){
+  c.addEventListener('click',function(){
+    selP=c.dataset.p;
+    $$('#priorityChips .chip').forEach(function(x){x.className='chip';});
+    c.classList.add('sel-'+selP);
+  });
+});
+
+function addTask(){
+  var text=$('taskInput').value.trim();
+  if(!text){$('taskInput').focus();toast('Please enter a task!','warning');return;}
+  var cat=$('catInput').value.trim();
+  var due=$('dueInput').value;
+  var now=new Date();
+  tasks.unshift({id:Date.now(),text:text,priority:selP,category:cat,due:due||null,done:false,
+    createdAt:now.toISOString(),createdLabel:now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),pomoDone:0});
+  $('taskInput').value='';$('catInput').value='';$('dueInput').value='';
+  $('taskInput').focus();save();render();updateCatList();
+  toast('Task added! 🎯','success');
+}
+$('addBtn').addEventListener('click',addTask);
+$('taskInput').addEventListener('keydown',function(e){if(e.key==='Enter')addTask();});
+$('openAddBtn').addEventListener('click',function(){$('taskInput').focus();$('taskInput').scrollIntoView({behavior:'smooth'});});
+
+function updateCatList(){
+  var cats=[...new Set(tasks.map(function(t){return t.category;}).filter(Boolean))];
+  $('catList').innerHTML=cats.map(function(c){return '<option value="'+esc(c)+'">';}).join('');
+}
+updateCatList();
+
+function toggleTask(id){
+  var t=tasks.find(function(t){return t.id===id;});
+  if(!t)return;t.done=!t.done;t.doneAt=t.done?new Date().toISOString():null;
+  save();render();if(t.done)toast('Task completed! 🎉','success');
+}
+function deleteTask(id){tasks=tasks.filter(function(t){return t.id!==id;});save();render();updateCatList();toast('Task deleted.');}
+function setFocusTask(id){
+  var active=tasks.filter(function(t){return !t.done;});
+  var idx=active.findIndex(function(t){return t.id===id;});
+  if(idx>=0){focusIdx=idx;openFocusMode();}
+}
+
+$('clearDoneBtn').addEventListener('click',function(){
+  var n=tasks.filter(function(t){return t.done;}).length;
+  if(!n){toast('No completed tasks.','warning');return;}
+  tasks=tasks.filter(function(t){return !t.done;});save();render();toast(n+' completed task(s) cleared.','success');
+});
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function dueStatus(due){
+  if(!due)return null;
+  var today=new Date();today.setHours(0,0,0,0);
+  var d=new Date(due+'T00:00:00');
+  if(d<today)return{label:'Overdue',cls:'overdue'};
+  if(d.getTime()===today.getTime())return{label:'Due today',cls:''};
+  return{label:'Due '+d.toLocaleDateString([],{month:'short',day:'numeric'}),cls:''};
+}
+
+function render(){
+  var today=new Date();today.setHours(0,0,0,0);
+  var list=tasks.slice();
+  if(filter==='active')list=list.filter(function(t){return !t.done;});
+  else if(filter==='done')list=list.filter(function(t){return t.done;});
+  else if(filter==='today')list=list.filter(function(t){if(!t.due)return false;var d=new Date(t.due+'T00:00:00');return d.getTime()===today.getTime();});
+  else if(filter==='high')list=list.filter(function(t){return t.priority==='high';});
+  else if(filter==='med')list=list.filter(function(t){return t.priority==='med';});
+  else if(filter==='low')list=list.filter(function(t){return t.priority==='low';});
+  if(filterTab==='active')list=list.filter(function(t){return !t.done;});
+  else if(filterTab==='done')list=list.filter(function(t){return t.done;});
+  if(searchQ)list=list.filter(function(t){return t.text.toLowerCase().includes(searchQ)||(t.category||'').toLowerCase().includes(searchQ);});
+  var pO={high:0,med:1,low:2};
+  if(sortBy==='priority')list.sort(function(a,b){return pO[a.priority]-pO[b.priority];});
+  else if(sortBy==='due')list.sort(function(a,b){if(!a.due&&!b.due)return 0;if(!a.due)return 1;if(!b.due)return -1;return new Date(a.due)-new Date(b.due);});
+  else if(sortBy==='alpha')list.sort(function(a,b){return a.text.localeCompare(b.text);});
+  var wrap=$('tasksList');
+  if(!list.length){
+    wrap.innerHTML='<div class="empty"><span class="empty-emoji">'+(filterTab==='done'?'🎉':searchQ?'🔍':'✨')+'</span><div class="empty-title">'+(searchQ?'No tasks match your search':filterTab==='done'?'Nothing completed yet!':'No tasks here. Add one above!')+'</div></div>';
+  } else {
+    wrap.innerHTML=list.map(function(t){
+      var ds=dueStatus(t.due);
+      var pLabel={high:'High',med:'Med',low:'Low'}[t.priority];
+      return '<div class="task-item p-'+t.priority+(t.done?' is-done':'')+'" data-id="'+t.id+'" draggable="true">'
+        +'<button class="task-check" data-id="'+t.id+'">✓</button>'
+        +'<div class="task-body"><div class="task-name">'+esc(t.text)+'</div>'
+        +'<div class="task-meta-row"><span class="tag p-'+t.priority+'">'+pLabel+'</span>'
+        +(t.category?'<span class="tag cat">'+esc(t.category)+'</span>':'')
+        +(ds?'<span class="due-tag '+ds.cls+'">📅 '+ds.label+'</span>':'')
+        +'<span class="task-created">'+t.createdLabel+'</span></div></div>'
+        +'<div class="task-actions">'
+        +(t.done?'':'<button class="act-btn focus-act" data-id="'+t.id+'" title="Focus">⚡</button>')
+        +'<button class="act-btn del" data-id="'+t.id+'" title="Delete">🗑</button></div></div>';
+    }).join('');
+  }
+  wrap.querySelectorAll('.task-check').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();toggleTask(+b.dataset.id);});});
+  wrap.querySelectorAll('.act-btn.del').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();deleteTask(+b.dataset.id);});});
+  wrap.querySelectorAll('.act-btn.focus-act').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();setFocusTask(+b.dataset.id);});});
+  wrap.querySelectorAll('.task-item').forEach(function(el){
+    el.addEventListener('dragstart',function(){dragSrc=el;el.classList.add('dragging');});
+    el.addEventListener('dragend',function(){el.classList.remove('dragging','drag-over');});
+    el.addEventListener('dragover',function(e){e.preventDefault();el.classList.add('drag-over');});
+    el.addEventListener('dragleave',function(){el.classList.remove('drag-over');});
+    el.addEventListener('drop',function(e){
+      e.preventDefault();el.classList.remove('drag-over');
+      if(!dragSrc||dragSrc===el)return;
+      var fi=tasks.findIndex(function(t){return t.id===+dragSrc.dataset.id;}),ti=tasks.findIndex(function(t){return t.id===+el.dataset.id;});
+      if(fi<0||ti<0)return;var moved=tasks.splice(fi,1)[0];tasks.splice(ti,0,moved);save();render();
+    });
+  });
+  $('taskCount').textContent=list.length;
+  var total=tasks.length,done=tasks.filter(function(t){return t.done;}).length,active=total-done;
+  $('st-total').textContent=total;$('st-done').textContent=done;$('st-active').textContent=active;
+  var pct=total?Math.round(done/total*100):0;
+  $('sf-done').style.width=pct+'%';$('sf-active').style.width=(total?Math.round(active/total*100):0)+'%';
+  var circ=2*Math.PI*25;$('ringFg').style.strokeDashoffset=circ-(circ*pct/100);
+  $('ringPct').textContent=pct+'%';$('ringSubText').textContent=total?done+'/'+total+' done':'No tasks yet';
+  var todayT=tasks.filter(function(t){if(!t.due)return false;var d=new Date(t.due+'T00:00:00');return d.getTime()===today.getTime()&&!t.done;});
+  $('nb-all').textContent=tasks.length;$('nb-active').textContent=active;$('nb-done').textContent=done;
+  $('nb-today').textContent=todayT.length;
+  $('nb-high').textContent=tasks.filter(function(t){return t.priority==='high'&&!t.done;}).length;
+  $('nb-med').textContent=tasks.filter(function(t){return t.priority==='med'&&!t.done;}).length;
+  $('nb-low').textContent=tasks.filter(function(t){return t.priority==='low'&&!t.done;}).length;
+  updateFocusCard();
+}
+
+function openFocusMode(){
+  var active=tasks.filter(function(t){return !t.done;});
+  if(!active.length){toast('No active tasks!','warning');return;}
+  if(focusIdx>=active.length)focusIdx=0;
+  $('focusOverlay').classList.add('show');updateFocusCard();
+}
+function closeFocusMode(){$('focusOverlay').classList.remove('show');}
+function updateFocusCard(){
+  var active=tasks.filter(function(t){return !t.done;});
+  if(!active.length){$('focusTaskName').textContent='All done! 🎉';$('focusTaskTags').innerHTML='';$('pomoTaskLabel').textContent='No task selected';return;}
+  if(focusIdx>=active.length)focusIdx=0;
+  var t=active[focusIdx];
+  $('focusTaskName').textContent=t.text;
+  var pLabel={high:'🔴 High',med:'🟡 Med',low:'🟢 Low'}[t.priority];
+  $('focusTaskTags').innerHTML='<span class="tag p-'+t.priority+'">'+pLabel+'</span>'+(t.category?'<span class="tag cat">'+esc(t.category)+'</span>':'')+(t.due?'<span class="due-tag">📅 '+t.due+'</span>':'');
+  $('pomoTaskLabel').textContent=t.text.length>40?t.text.slice(0,40)+'…':t.text;
+}
+
+$('focusModeBtn').addEventListener('click',openFocusMode);
+if($('mFocusBtn'))$('mFocusBtn').addEventListener('click',openFocusMode);
+$('closeFocus').addEventListener('click',closeFocusMode);
+$('focusDoneBtn').addEventListener('click',function(){
+  var active=tasks.filter(function(t){return !t.done;});
+  if(active.length){toggleTask(active[focusIdx>=active.length?0:focusIdx].id);}
+});
+$('focusSkipBtn').addEventListener('click',function(){var a=tasks.filter(function(t){return !t.done;});if(a.length){focusIdx=(focusIdx+1)%a.length;updateFocusCard();}});
+$('focusNextBtn').addEventListener('click',function(){var a=tasks.filter(function(t){return !t.done;});if(a.length){focusIdx=(focusIdx+1)%a.length;updateFocusCard();}});
+$('focusPrevBtn').addEventListener('click',function(){var a=tasks.filter(function(t){return !t.done;});if(a.length){focusIdx=(focusIdx-1+a.length)%a.length;updateFocusCard();}});
+
+function pFmt(s){var m=Math.floor(s/60),sc=s%60;return String(m).padStart(2,'0')+':'+String(sc).padStart(2,'0');}
+function updatePomoUI(){
+  $('pomoTime').textContent=pFmt(pomoSec);$('focusPomoTime').textContent=pFmt(pomoSec);
+  $('pomoToggle').textContent=pomoRun?'⏸':'▶';$('fPomoToggle').textContent=pomoRun?'⏸':'▶';
+  $('pomoDots').innerHTML=[0,1,2,3].map(function(i){return '<div class="pomo-dot'+(i<pomoCycle?' done':'')+'"></div>';}).join('');
+  $('focusPomoLabel').textContent=PLABELS[pomoCur]||'FOCUS SESSION';
+}
+function startStopPomo(){
+  if(pomoRun){clearInterval(pomoInt);pomoRun=false;updatePomoUI();}
+  else{pomoRun=true;pomoInt=setInterval(function(){
+    if(pomoSec>0){pomoSec--;updatePomoUI();}
+    else{clearInterval(pomoInt);pomoRun=false;pomoCycle=(pomoCycle+1)%4;
+      pomoCur=pomoCur==='focus'?(pomoCycle%4===0?'long':'short'):'focus';
+      pomoSec=PTIMES[pomoCur];updatePomoUI();
+      toast(pomoCur==='focus'?'Focus! 🎯':'Break! ☕','success');
+    }
+  },1000);}
+}
+function resetPomo(){clearInterval(pomoInt);pomoRun=false;pomoSec=PTIMES[pomoCur];updatePomoUI();}
+function skipPomo(){clearInterval(pomoInt);pomoRun=false;pomoCycle=(pomoCycle+1)%4;pomoCur=pomoCur==='focus'?(pomoCycle%4===0?'long':'short'):'focus';pomoSec=PTIMES[pomoCur];updatePomoUI();}
+$('pomoToggle').addEventListener('click',startStopPomo);$('fPomoToggle').addEventListener('click',startStopPomo);
+$('pomoReset').addEventListener('click',resetPomo);$('pomoSkip').addEventListener('click',skipPomo);$('fPomoReset').addEventListener('click',resetPomo);
+$$('.pomo-mode-btn').forEach(function(b){
+  b.addEventListener('click',function(){
+    pomoCur=b.dataset.pm;pomoSec=PTIMES[pomoCur];clearInterval(pomoInt);pomoRun=false;
+    $$('.pomo-mode-btn').forEach(function(x){x.classList.remove('active');});b.classList.add('active');updatePomoUI();
+  });
+});
+updatePomoUI();
+
+$('shortcutsBtn').addEventListener('click',function(){$('shortcutsOverlay').classList.add('show');});
+$('shortcutsBtnTop').addEventListener('click',function(){$('shortcutsOverlay').classList.add('show');});
+$('closeShortcuts').addEventListener('click',function(){$('shortcutsOverlay').classList.remove('show');});
+$('shortcutsOverlay').addEventListener('click',function(e){if(e.target===$('shortcutsOverlay'))$('shortcutsOverlay').classList.remove('show');});
+
+document.addEventListener('keydown',function(e){
+  var tag=document.activeElement.tagName,typing=tag==='INPUT'||tag==='TEXTAREA';
+  if(e.key==='Escape'){closeFocusMode();$('shortcutsOverlay').classList.remove('show');}
+  if(typing)return;
+  if(e.key==='n'||e.key==='N')$('taskInput').focus();
+  if(e.key==='f'||e.key==='F')openFocusMode();
+  if(e.key==='d'||e.key==='D')applyTheme(document.documentElement.getAttribute('data-theme')!=='dark');
+  if(e.key===' '){e.preventDefault();startStopPomo();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();$('searchInput').focus();}
+});
+
+$('exportBtn').addEventListener('click',function(){
+  var blob=new Blob([JSON.stringify(tasks,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='zenflow-tasks.json';a.click();URL.revokeObjectURL(url);
+  toast('Exported! 💾','success');
+});
+$('importWrap').addEventListener('click',function(){$('importFile').click();});
+$('importFile').addEventListener('change',function(e){
+  var file=e.target.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{var imp=JSON.parse(ev.target.result);if(!Array.isArray(imp))throw 1;
+      tasks=imp.concat(tasks.filter(function(t){return !imp.find(function(i){return i.id===t.id;});}));
+      save();render();updateCatList();toast('Imported '+imp.length+' tasks!','success');
+    }catch(err){toast('Invalid file!','error');}
+  };reader.readAsText(file);e.target.value='';
+});
+
+render();
+})();
+</script></body></html>
